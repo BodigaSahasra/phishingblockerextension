@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Warning — Phishing Blocker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+
+      /* Subtle browser-like background so it feels like the modal is on a page */
+      background:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 39px,
+          rgba(200,200,200,0.18) 39px,
+          rgba(200,200,200,0.18) 40px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 39px,
+          rgba(200,200,200,0.18) 39px,
+          rgba(200,200,200,0.18) 40px
+        ),
+        #e8eaed;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Blurred backdrop layer to mimic the blur-behind effect */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    /* ── Modal card ─────────────────────────────────────────────────────── */
+    .modal {
+      position: relative;
+      z-index: 10;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0,0,0,0.06);
+      width: 100%;
+      max-width: 420px;
+      overflow: hidden;
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.88) translateY(20px); opacity: 0; }
+      to   { transform: scale(1)    translateY(0);    opacity: 1; }
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    .header {
+      padding: 32px 28px 22px;
+      text-align: center;
+      border-bottom: 1px solid #fee2e2;
+    }
+
+    .warn-icon {
+      font-size: 44px;
+      display: block;
+      margin-bottom: 12px;
+      animation: wobble 0.6s ease-in-out;
+    }
+
+    @keyframes wobble {
+      0%,100% { transform: rotate(0); }
+      20%      { transform: rotate(-12deg); }
+      40%      { transform: rotate(10deg); }
+      60%      { transform: rotate(-6deg); }
+      80%      { transform: rotate(5deg); }
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #dc2626;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    /* ── Body ───────────────────────────────────────────────────────────── */
+    .body {
+      padding: 20px 28px;
+    }
+
+    /* Details table */
+    .details-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .details-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #374151;
+      margin-bottom: 10px;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 6px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .detail-row:last-child { border-bottom: none; }
+
+    .detail-label {
+      color: #6b7280;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-right: 10px;
+    }
+
+    .detail-value {
+      color: #111827;
+      text-align: right;
+      word-break: break-all;
+      max-width: 220px;
+    }
+
+    .risk-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .risk-badge.extreme {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    /* Risk score bar */
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .score-track {
+      flex: 1;
+      height: 8px;
+      background: #fee2e2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fbbf24, #dc2626);
+      width: 0%;
+      transition: width 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .score-pct {
+      font-size: 15px;
+      font-weight: 800;
+      color: #dc2626;
+      min-width: 38px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* Reasons */
+    .reasons-section { margin-bottom: 4px; }
+
+    .reasons-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .reasons-list {
+      list-style: none;
+      max-height: 110px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .reasons-list::-webkit-scrollbar { width: 3px; }
+    .reasons-list::-webkit-scrollbar-thumb { background: #fca5a5; border-radius: 99px; }
+
+    .reason-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 12px;
+      color: #4b5563;
+      line-height: 1.4;
+    }
+
+    .reason-dot {
+      width: 5px;
+      height: 5px;
+      background: #dc2626;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    /* ── Actions ─────────────────────────────────────────────────────────── */
+    .actions {
+      display: flex;
+      gap: 10px;
+      padding: 0 28px 22px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    /* "Block Website" — dark solid (left, recommended) */
+    .btn-block {
+      background: #1f2937;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.20);
+    }
+
+    .btn-block:hover {
+      background: #111827;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.30);
+      transform: translateY(-1px);
+    }
+
+    /* "Continue Anyway" — red (right, risky) */
+    .btn-allow {
+      background: #dc2626;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(220,38,38,0.25);
+    }
+
+    .btn-allow:hover {
+      background: #b91c1c;
+      box-shadow: 0 4px 14px rgba(220,38,38,0.35);
+      transform: translateY(-1px);
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+      padding: 0 28px 18px;
+    }
+
+    @media (max-width: 480px) {
+      .actions { flex-direction: column-reverse; }
+      .modal { border-radius: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="modal">
+
+    <div class="header">
+      <span class="warn-icon">⚠️</span>
+      <h1>Security Warning</h1>
+      <p>This website may be unsafe or fraudulent.</p>
+    </div>
+
+    <div class="body">
+      <div class="details-box">
+        <div class="details-title">Website Details</div>
+        <div class="detail-row">
+          <span class="detail-label">Domain:</span>
+          <span class="detail-value" id="domainValue">—</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Risk Level:</span>
+          <span class="detail-value">
+            <span class="risk-badge" id="riskBadge">High</span>
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Reason:</span>
+          <span class="detail-value" id="primaryReason">Phishing / Suspicious Page</span>
+        </div>
+      </div>
+
+      <div class="score-row">
+        <div class="score-track">
+          <div class="score-fill" id="scoreFill"></div>
+        </div>
+        <span class="score-pct" id="scorePct">—</span>
+      </div>
+
+      <div class="reasons-section">
+        <div class="reasons-title">Detected Signals</div>
+        <ul class="reasons-list" id="reasonsList">
+          <li class="reason-item"><span class="reason-dot"></span><span>Analyzing…</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-block" id="btnBlock">Block Website</button>
+      <button class="btn btn-allow" id="btnAllow">Continue Anyway</button>
+    </div>
+
+    <div class="footer">Phishing Blocker ML — your browser's security layer</div>
+  </div>
+
+  <script src = "blocked.js"></script>
+</body>
+</html>

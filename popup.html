@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing Blocker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --red:      #e53e3e;
+      --red-dk:   #c53030;
+      --green:    #38a169;
+      --green-lt: #f0fff4;
+      --orange:   #dd6b20;
+      --gray:     #718096;
+      --dark:     #1a202c;
+      --border:   #e2e8f0;
+      --bg:       #f7fafc;
+      --white:    #ffffff;
+    }
+
+    body {
+      width: 340px;
+      min-height: 200px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-icon {
+      font-size: 22px;
+    }
+
+    .header-text h1 {
+      color: white;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .header-text p {
+      color: #a0aec0;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      margin-left: auto;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #68d391;
+      box-shadow: 0 0 0 3px rgba(104,211,145,0.25);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.4; }
+    }
+
+    /* Current tab section */
+    .current-tab {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gray);
+      margin-bottom: 8px;
+    }
+
+    .site-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .site-status-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .site-info {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .site-domain {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .site-verdict {
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .verdict-safe    { color: var(--green); }
+    .verdict-danger  { color: var(--red); }
+    .verdict-warn    { color: var(--orange); }
+    .verdict-unknown { color: var(--gray); }
+
+    /* Risk bar (small) */
+    .mini-bar-track {
+      background: var(--border);
+      border-radius: 999px;
+      height: 5px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s ease;
+    }
+
+    .fill-safe   { background: var(--green); }
+    .fill-warn   { background: var(--orange); }
+    .fill-danger { background: var(--red); }
+
+    .score-text {
+      font-size: 11px;
+      color: var(--gray);
+      margin-top: 3px;
+    }
+
+    /* Scan now button */
+    .scan-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 7px 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--dark);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .scan-btn:hover {
+      background: #edf2f7;
+    }
+
+    /* Toggle */
+    .toggle-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dark);
+    }
+
+    .toggle-sublabel {
+      font-size: 11px;
+      color: var(--gray);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .toggle-slider {
+      background: var(--green);
+    }
+
+    input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Threshold */
+    .threshold-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .threshold-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .threshold-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--red);
+      background: #fff5f5;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--red) 0%, var(--border) 0%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--red);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    /* History */
+    .history-section {
+      padding: 12px 16px;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .history-list::-webkit-scrollbar { width: 3px; }
+    .history-list::-webkit-scrollbar-track { background: transparent; }
+    .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .history-icon { font-size: 14px; }
+
+    .history-domain {
+      flex: 1;
+      font-size: 11px;
+      color: var(--dark);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .history-score {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .score-safe { background: #c6f6d5; color: #276749; }
+    .score-warn { background: #feebc8; color: #7b341e; }
+    .score-danger { background: #fed7d7; color: #9b2c2c; }
+
+    .empty-history {
+      text-align: center;
+      color: var(--gray);
+      font-size: 12px;
+      padding: 16px 0;
+    }
+
+    /* Footer */
+    .footer {
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 10px;
+      color: #a0aec0;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="header-icon">🛡️</span>
+    <div class="header-text">
+      <h1>Phishing Blocker</h1>
+      <p>ML-powered protection</p>
+    </div>
+    <div class="status-dot" id="statusDot" title="Active"></div>
+  </div>
+
+  <div class="current-tab">
+    <div class="section-label">Current Page</div>
+    <div class="site-row">
+      <span class="site-status-icon" id="siteIcon">🌐</span>
+      <div class="site-info">
+        <div class="site-domain" id="siteDomain">Loading…</div>
+        <div class="site-verdict verdict-unknown" id="siteVerdict">Checking…</div>
+        <div class="mini-bar-track">
+          <div class="mini-bar-fill fill-safe" id="miniBar" style="width: 0%"></div>
+        </div>
+        <div class="score-text" id="scoreText">—</div>
+      </div>
+    </div>
+    <button class="scan-btn" id="scanBtn">
+      <span>🔍</span> Re-scan This Page
+    </button>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-label">Protection Active</div>
+      <div class="toggle-sublabel" id="toggleSublabel">All sites are being scanned</div>
+    </div>
+    <label class="toggle-switch">
+      <input type="checkbox" id="toggleProtection" checked />
+      <span class="toggle-slider"></span>
+    </label>
+  </div>
+
+  <div class="threshold-row">
+    <div class="threshold-top">
+      <span class="section-label" style="margin:0">Block Sensitivity</span>
+      <span class="threshold-value" id="thresholdDisplay">35%</span>
+    </div>
+    <input type="range" id="thresholdSlider" min="10" max="80" value="35" step="5" />
+  </div>
+
+  <div class="history-section">
+    <div class="section-label">Recent Scans</div>
+    <ul class="history-list" id="historyList">
+      <li class="empty-history">No scans yet</li>
+    </ul>
+  </div>
+
+  <div class="footer">Phishing Blocker v1.0 — stays fully offline</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

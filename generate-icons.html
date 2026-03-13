@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Generate Icons — Phishing Blocker</title>
+</head>
+<body>
+  <h2>Generating icons…</h2>
+  <p>Three PNG files will download automatically. Move them into the <code>icons/</code> folder.</p>
+  <canvas id="c" style="display:none"></canvas>
+  <script>
+    function makeIcon(size) {
+      const canvas = document.getElementById("c");
+      canvas.width  = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      // Background circle
+      const grad = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+      grad.addColorStop(0,   "#ef4444");
+      grad.addColorStop(1,   "#991b1b");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shield shape
+      ctx.fillStyle = "white";
+      const s = size * 0.55;
+      const x = (size - s) / 2;
+      const y = (size - s * 1.05) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + s / 2, y);
+      ctx.lineTo(x + s,     y + s * 0.3);
+      ctx.lineTo(x + s,     y + s * 0.6);
+      ctx.quadraticCurveTo(x + s, y + s, x + s/2, y + s * 1.05);
+      ctx.quadraticCurveTo(x,     y + s, x,        y + s * 0.6);
+      ctx.lineTo(x,         y + s * 0.3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Exclamation mark
+      ctx.fillStyle = "#dc2626";
+      const bw = s * 0.10;
+      const bh = s * 0.28;
+      const bx = size/2 - bw/2;
+      const by = y + s * 0.25;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, bw/2);
+      ctx.fill();
+
+      const dotR = bw * 0.55;
+      ctx.beginPath();
+      ctx.arc(size/2, by + bh + dotR * 1.5, dotR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Download
+      canvas.toBlob(blob => {
+        const a   = document.createElement("a");
+        a.href     = URL.createObjectURL(blob);
+        a.download = `icon${size}.png`;
+        a.click();
+      });
+    }
+
+    window.addEventListener("load", () => {
+      // Stagger downloads so browsers don't block them
+      setTimeout(() => makeIcon(16),   200);
+      setTimeout(() => makeIcon(48),   600);
+      setTimeout(() => makeIcon(128), 1000);
+    });
+  </script>
+</body>
+</html>
